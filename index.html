@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discord 2 — Multiplayer Real</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter','Segoe UI',sans-serif}
+#app{display:flex;height:100vh;width:100vw;background:#1e1f22;color:#fff;overflow:hidden}
+.srv{width:72px;background:#1e1f22;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px;border-right:1px solid #2b2d31;flex-shrink:0}
+.srv-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;transition:.2s;font-size:14px}
+.srv-icon:hover{border-radius:16px}
+.divider{width:32px;height:2px;background:#35363c;border-radius:1px}
+.ch{width:240px;background:#2b2d31;display:flex;flex-direction:column;flex-shrink:0}
+.ch-h{height:48px;border-bottom:1px solid #232428;display:flex;align-items:center;padding:0 16px;font-weight:600;font-size:15px}
+.ch-list{flex:1;overflow-y:auto;padding:16px 8px}
+.ch-cat{font-size:11px;font-weight:700;color:#949ba4;text-transform:uppercase;margin-bottom:6px;padding:0 8px;letter-spacing:.5px}
+.channel{padding:6px 8px;border-radius:4px;cursor:pointer;color:#949ba4;font-size:15px;display:flex;align-items:center;gap:6px;margin:1px 0;transition:.1s;user-select:none}
+.channel:hover{background:#35373c;color:#dbdee1}
+.channel.active{background:#404249;color:#fff}
+.channel .ic{font-size:16px;width:20px;text-align:center}
+.userbar{height:52px;background:#232428;padding:0 12px;display:flex;align-items:center;gap:8px;border-top:1px solid #1e1f22}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;background:#313338;position:relative}
+.topbar{height:48px;border-bottom:1px solid #232428;display:flex;align-items:center;padding:0 16px;gap:8px}
+.chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:4px}
+.msg{display:flex;gap:12px;align-items:flex-start;padding:2px 0;border-radius:4px}
+.msg:hover{background:#2e3035}
+.msg .n{font-weight:500;font-size:15px}
+.msg .t{font-size:11px;color:#949ba4;margin-left:6px}
+.msg .txt{color:#dbdee1;font-size:14px;line-height:1.4;word-break:break-word}
+.inputw{padding:0 16px 24px}
+.inputb{background:#383a40;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:8px}
+.inputb input{flex:1;background:none;border:none;color:#dbdee1;font-size:14px;padding:10px 0;outline:none}
+.inputb input::placeholder{color:#949ba4}
+.btni{background:none;border:none;color:#b5bac1;cursor:pointer;padding:8px 4px;font-size:18px;transition:.15s}
+.btni:hover{color:#fff}
+.voice{display:none;flex:1;flex-direction:column;padding:24px;gap:16px;overflow-y:auto}
+.vgrid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.vcard{width:320px;height:180px;background:#1e1f22;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border:2px solid transparent;transition:.2s;overflow:hidden}
+.vcard.spk{border-color:#23a559;box-shadow:0 0 0 2px rgba(35,165,89,.3)}
+.vcard .va{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;margin-bottom:8px;transition:.2s}
+.vcard .vn{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.65);padding:4px 10px;border-radius:12px;font-size:12px;display:flex;align-items:center;gap:6px}
+.vcard .vi{width:6px;height:6px;border-radius:50%;background:#23a559;opacity:.3;transition:.1s}
+.vcard .vb{position:absolute;top:10px;right:10px;display:flex;gap:4px}
+.vcard .vbb{background:rgba(0,0,0,.6);padding:3px 6px;border-radius:6px;font-size:11px}
+.vcard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.vctrl{height:68px;background:#232428;border-top:1px solid #1e1f22;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:16px;position:relative}
+.cgrp{display:flex;gap:10px;align-items:center;background:#1e1f22;padding:6px 14px;border-radius:24px}
+.cbtn{width:36px;height:36px;border-radius:50%;border:none;background:#383a40;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:.15s}
+.cbtn:hover{background:#404249}
+.cbtn.off{background:#ed4245!important}
+.cbtn.on{background:#23a559!important}
+.cbtn.leave{background:#ed4245}
+.cbtn.leave:hover{background:#c03537}
+.mebar{position:absolute;right:16px;display:flex;align-items:center;gap:8px;background:#1e1f22;padding:6px 12px;border-radius:16px}
+.scrbox{display:none;width:100%;max-width:900px;margin:0 auto;background:#1e1f22;border-radius:12px;padding:16px}
+.scrbox video{width:100%;max-height:420px;border-radius:8px;background:#000}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:#313338;border-radius:8px;padding:24px;width:440px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.modal h2{font-size:20px;margin-bottom:8px}
+.modal p{color:#949ba4;font-size:13px;margin-bottom:16px}
+.modal input{width:100%;background:#1e1f22;border:1px solid #232428;border-radius:4px;padding:10px 12px;color:#fff;font-size:14px;margin-bottom:12px;outline:none}
+.modal input:focus{border-color:#5865f2}
+.colors{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.copt{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.15s}
+.copt.sel{border-color:#fff;transform:scale(1.1)}
+.modal button{width:100%;background:#5865f2;border:none;color:#fff;padding:10px;border-radius:4px;font-weight:600;cursor:pointer;font-size:14px}
+.modal button:hover{background:#4752c4}
+.sysmsg{text-align:center;color:#949ba4;font-size:12px;margin:8px 0;user-select:none}
+.badge{font-size:10px;background:#5865f2;color:#fff;padding:1px 5px;border-radius:8px;margin-left:auto;font-weight:600}
+.hidden{display:none!important}
+.setup{position:fixed;inset:0;background:#1e1f22;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-box{background:#313338;border-radius:12px;padding:32px;width:520px;max-width:95vw}
+.setup-box h1{font-size:22px;margin-bottom:8px}
+.setup-box h2{font-size:14px;color:#949ba4;margin-bottom:20px;font-weight:400}
+.setup-box label{display:block;font-size:12px;color:#949ba4;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.setup-box input,.setup-box textarea{width:100%;background:#1e1f22;border:1px solid #232428;border-radius:6px;padding:10px 12px;color:#fff;font-size:13px;margin-bottom:14px;outline:none;font-family:monospace}
+.setup-box textarea{min-height:120px;resize:vertical}
+.setup-box button{width:100%;background:#23a559;border:none;color:#fff;padding:12px;border-radius:6px;font-weight:600;cursor:pointer;font-size:14px}
+.setup-box button:hover{background:#1a8c47}
+.setup-box .skip{background:none;border:none;color:#5865f2;text-align:center;width:100%;margin-top:12px;cursor:pointer;font-size:13px}
+.setup-box .skip:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div id="setupScreen" class="setup">
+  <div class="setup-box">
+    <h1>🔥 Configurar Firebase</h1>
+    <h2>Para funcionar na internet entre qualquer pessoa, conecte com o Firebase (gratuito).</h2>
+    <label>1. Vá em <a href="https://console.firebase.google.com" target="_blank" style="color:#5865f2">console.firebase.google.com</a> → Criar Projeto</label>
+    <label>2. Ative "Realtime Database" e defina as regras como:</label>
+    <textarea readonly onclick="this.select()">{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}</textarea>
+    <label>3. Copie a configuração do SDK (⚙️ → Configurações do Projeto → Seus Apps → Web)</label>
+    <textarea id="fbConfig" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"..."}'></textarea>
+    <button onclick="saveConfig()">💾 Salvar e Entrar</button>
+    <button class="skip" onclick="useDemo()">▶️ Usar modo demo (offline, só esta aba)</button>
+  </div>
+</div>
+
+<div id="loginOverlay" class="overlay hidden">
+  <div class="modal">
+    <h2>Bem-vindo ao Discord 2</h2>
+    <p>Escolha seu nome e cor. Abra este link em outro dispositivo para testar!</p>
+    <input id="loginName" placeholder="Seu nome" maxlength="16">
+    <div class="colors" id="colorPicker"></div>
+    <button onclick="doLogin()">Entrar na Sala</button>
+    <p style="margin-top:10px;margin-bottom:0;font-size:11px">ID da sala: <b>public</b> (qualquer pessoa com este link entra aqui)</p>
+  </div>
+</div>
+
+<div id="app">
+  <div class="srv">
+    <div class="srv-icon" style="background:#5865f2;border-radius:16px">D2</div>
+    <div class="divider"></div>
+    <div class="srv-icon" style="background:#36393f;color:#23a559;font-size:20px" onmouseover="this.style.borderRadius='16px';this.style.background='#23a559';this.style.color='#fff'" onmouseout="this.style.borderRadius='50%';this.style.background='#36393f';this.style.color='#23a559'">+</div>
+  </div>
+
+  <div class="ch">
+    <div class="ch-h">Sala Pública</div>
+    <div class="ch-list">
+      <div class="ch-cat">Canais de Texto</div>
+      <div class="channel active" onclick="sw('chat',this)"><span class="ic">#</span>geral</div>
+      <div class="channel" onclick="sw('chat',this)"><span class="ic">#</span>memes</div>
+      <div class="channel" onclick="sw('chat',this)"><span class="ic">#</span>código</div>
+      <div style="margin-top:16px">
+        <div class="ch-cat">Canais de Voz</div>
+        <div class="channel" id="vch" onclick="tv()"><span class="ic">🔊</span>Sala de Voz<span class="badge hidden" id="vbadge">0</span></div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="ch-cat">Online (<span id="ocount">1</span>)</div>
+        <div id="olist" style="padding:0 4px"></div>
+      </div>
+    </div>
+    <div class="userbar">
+      <div id="mava" class="avatar">?</div>
+      <div style="flex:1;min-width:0">
+        <div id="mname" style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">...</div>
+        <div style="font-size:11px;color:#949ba4">Online</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <span style="color:#80848e;font-size:22px">#</span>
+      <span id="ttitle" style="font-weight:600;font-size:15px">geral</span>
+      <span id="tdesc" style="font-size:13px;color:#949ba4;margin-left:8px">— Chat geral</span>
+      <div style="margin-left:auto;display:flex;gap:16px;color:#b5bac1;align-items:center">
+        <span style="cursor:pointer;font-size:16px">🔔</span>
+        <span style="cursor:pointer;font-size:16px">📌</span>
+        <span style="cursor:pointer;font-size:16px">👥 <span id="hcount">1</span></span>
+      </div>
+    </div>
+
+    <div id="cview" class="chat"></div>
+
+    <div id="vview" class="voice">
+      <div style="font-size:13px;color:#949ba4">🔴 Conexão direta • <span id="vcc">0</span> na call</div>
+      <div class="vgrid" id="vgrid"></div>
+      <div class="scrbox" id="sbox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:14px;font-weight:600">📺 Compartilhando tela</span>
+          <button onclick="stopShare()" style="background:#ed4245;border:none;color:#fff;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:12px;font-weight:500">Parar</button>
+        </div>
+        <video id="svid" autoplay playsinline></video>
+      </div>
+    </div>
+
+    <div id="cinp" class="inputw">
+      <div class="inputb">
+        <button class="btni" style="font-size:20px">+</button>
+        <input id="msgIn" placeholder="Conversar em #geral" onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="btni" style="font-size:18px">😀</button>
+      </div>
+    </div>
+
+    <div id="vctrl" class="vctrl hidden">
+      <div class="cgrp">
+        <button id="bmic" class="cbtn" onclick="tgmic()" title="Microfone">🎤</button>
+        <button id="bhead" class="cbtn" onclick="tghead()" title="Fone">🎧</button>
+        <button id="bscr" class="cbtn" onclick="startShare()" title="Compartilhar Tela">🖥️</button>
+        <button id="bcam" class="cbtn" onclick="tgcam()" title="Câmera">📹</button>
+        <button class="cbtn leave" onclick="lv()" title="Desligar">📞</button>
+      </div>
+      <div class="mebar">
+        <div id="mbava" class="avatar" style="width:28px;height:28px;font-size:12px">?</div>
+        <div>
+          <div id="mbname" style="font-size:12px;font-weight:500">...</div>
+          <div style="font-size:10px;color:#949ba4">Conectado</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#5865f2','#eb459e','#3ba55d','#faa61a','#ed4245','#9b59b6','#1abc9c','#e67e22'];
+let db, fbApp;
+let myId, myName, myColor, myAvatar;
+let inVoice = false, micOn = true, headsetOn = true, camOn = false, sharing = false;
+let screenStream = null, camStream = null;
+let users = {};
+let peers = {};
+let localStreams = {};
+const ROOM = 'public';
+const TAB_ID = 'u_' + Math.random().toString(36).slice(2, 10);
+
+function saveConfig() {
+  const raw = document.getElementById('fbConfig').value.trim();
+  if (!raw) return alert('Cole a configuração do Firebase!');
+  let cfg;
+  try {
+    cfg = JSON.parse(raw);
+    if (!cfg.apiKey || !cfg.databaseURL) throw new Error('incompleto');
+  } catch(e) {
+    const m = raw.match(/apiKey:\s*"([^"]+)"/);
+    const d = raw.match(/databaseURL:\s*"([^"]+)"/);
+    const a = raw.match(/authDomain:\s*"([^"]+)"/);
+    const p = raw.match(/projectId:\s*"([^"]+)"/);
+    if (m && d) {
+      cfg = { apiKey: m[1], databaseURL: d[1] };
+      if (a) cfg.authDomain = a[1];
+      if (p) cfg.projectId = p[1];
+    } else {
+      return alert('Configuração inválida. Cole o objeto JSON completo ou o bloco de código JS do Firebase.');
+    }
+  }
+  localStorage.setItem('d2_fbconfig', JSON.stringify(cfg));
+  initFirebase(cfg);
+}
+
+function useDemo() {
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  initDemo();
+}
+
+function initFirebase(cfg) {
+  try {
+    fbApp = firebase.initializeApp(cfg);
+    db = firebase.database();
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('loginOverlay').classList.remove('hidden');
+    initLogin();
+  } catch(e) {
+    alert('Erro ao conectar Firebase: ' + e.message);
+  }
+}
+
+const savedCfg = localStorage.getItem('d2_fbconfig');
+if (savedCfg) {
+  try {
+    const cfg = JSON.parse(savedCfg);
+    fbApp = firebase.initializeApp(cfg);
+    db = firebase.database();
+    document.getElementById('setupScreen').style.display = 'none';
+    document.getElementById('loginOverlay').classList.remove('hidden');
+  } catch(e) {
+    localStorage.removeItem('d2_fbconfig');
+  }
+}
+
+function initLogin() {
+  const cp = document.getElementById('colorPicker');
+  COLORS.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'copt' + (i === 0 ? ' sel' : '');
+    d.style.background = c;
+    d.onclick = () => { document.querySelectorAll('.copt').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); };
+    cp.appendChild(d);
+  });
+  const s = localStorage.getItem('d2_session');
+  if (s) { try { const j = JSON.parse(s); document.getElementById('loginName').value = j.name || ''; } catch(e) {} }
+  setTimeout(() => document.getElementById('loginName').focus(), 100);
+}
+
+function doLogin() {
+  const name = document.getElementById('loginName').value.trim();
+  if (!name) return document.getElementById('loginName').focus();
+  const sel = document.querySelector('.copt.sel');
+  myColor = sel ? sel.style.background : COLORS[0];
+  myName = name.slice(0, 16);
+  myId = TAB_ID;
+  myAvatar = myName.charAt(0).toUpperCase();
+  localStorage.setItem('d2_session', JSON.stringify({ name: myName, time: Date.now() }));
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('mname').textContent = myName;
+  document.getElementById('mbname').textContent = myName;
+  document.getElementById('mava').textContent = myAvatar;
+  document.getElementById('mava').style.background = myColor;
+  document.getElementById('mbava').textContent = myAvatar;
+  document.getElementById('mbava').style.background = myColor;
+  if (db) { joinFirebase(); } else { initDemo(); }
+}
+
+function joinFirebase() {
+  const userRef = db.ref('rooms/' + ROOM + '/users/' + myId);
+  userRef.set({ name: myName, color: myColor, lastSeen: firebase.database.ServerValue.TIMESTAMP, voice: false });
+  userRef.onDisconnect().remove();
+  db.ref('rooms/' + ROOM + '/voice/' + myId).onDisconnect().remove();
+
+  setInterval(() => {
+    userRef.update({ lastSeen: firebase.database.ServerValue.TIMESTAMP, voice: inVoice });
+  }, 3000);
+
+  db.ref('rooms/' + ROOM + '/users').on('value', snap => {
+    const val = snap.val() || {};
+    users = val;
+    renderOnline();
+    if (inVoice) {
+      Object.keys(users).forEach(uid => {
+        if (uid !== myId && users[uid].voice && !peers[uid]) connectPeer(uid, true);
+      });
+      Object.keys(peers).forEach(uid => { if (!users[uid] || !users[uid].voice) closePeer(uid); });
+    }
+  });
+
+  db.ref('rooms/' + ROOM + '/messages').limitToLast(100).on('child_added', snap => {
+    const m = snap.val();
+    if (m.id === myId) return;
+    renderMsg(m);
+  });
+
+  db.ref('rooms/' + ROOM + '/signaling/' + myId).on('child_added', snap => {
+    const data = snap.val();
+    if (!data) return;
+    handleSignal(snap.key, data);
+    snap.ref.remove();
+  });
+
+  addSysMsg('Você entrou na sala (Firebase ativo)');
+}
+
+function sendMsg() {
+  const input = document.getElementById('msgIn');
+  const text = input.value.trim();
+  if (!text) return;
+  const msg = {
+    id: myId, name: myName, color: myColor, text,
+    time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    _uid: myId + '_' + Date.now()
+  };
+  if (db) db.ref('rooms/' + ROOM + '/messages').push(msg);
+  renderMsg(msg);
+  input.value = '';
+}
+
+const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+
+async function connectPeer(uid, polite) {
+  if (peers[uid]) return;
+  const pc = new RTCPeerConnection(ICE_SERVERS);
+  peers[uid] = pc;
+
+  if (camStream) camStream.getTracks().forEach(t => pc.addTrack(t, camStream));
+  if (screenStream) screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
+
+  pc.ontrack = e => {
+    const stream = e.streams[0];
+    localStreams[uid] = stream;
+    renderPeerVideo(uid, stream);
+  };
+
+  pc.onicecandidate = e => {
+    if (e.candidate) sendSignal(uid, { type: 'candidate', candidate: e.candidate.toJSON() });
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') closePeer(uid);
+  };
+
+  if (!polite) {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal(uid, { type: 'offer', sdp: offer });
+  }
+}
+
+function sendSignal(target, data) {
+  if (!db) return;
+  db.ref('rooms/' + ROOM + '/signaling/' + target + '/' + myId).push(data);
+}
+
+async function handleSignal(from, data) {
+  let pc = peers[from];
+  if (!pc) { await connectPeer(from, true); pc = peers[from]; }
+  if (data.type === 'offer') {
+    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    sendSignal(from, { type: 'answer', sdp: answer });
+  } else if (data.type === 'answer') {
+    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+  } else if (data.type === 'candidate') {
+    await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+  }
+}
+
+function closePeer(uid) {
+  if (peers[uid]) { peers[uid].close(); delete peers[uid]; }
+  delete localStreams[uid];
+  renderVoice();
+}
+
+function renderPeerVideo(uid, stream) {
+  renderVoice();
+  setTimeout(() => { const v = document.getElementById('pv-' + uid); if (v) v.srcObject = stream; }, 100);
+}
+
+function tv() { if (inVoice) lv(); else jv(); }
+
+async function jv() {
+  inVoice = true;
+  if (db) {
+    db.ref('rooms/' + ROOM + '/users/' + myId + '/voice').set(true);
+    db.ref('rooms/' + ROOM + '/voice/' + myId).set({ mic: micOn, cam: camOn, screen: sharing });
+  }
+  document.getElementById('cview').classList.add('hidden');
+  document.getElementById('cinp').classList.add('hidden');
+  document.getElementById('vview').style.display = 'flex';
+  document.getElementById('vctrl').classList.remove('hidden');
+  document.getElementById('vch').classList.add('active');
+  document.getElementById('ttitle').textContent = 'Sala de Voz';
+  document.getElementById('tdesc').textContent = '— Conexão direta';
+  Object.keys(users).forEach(uid => { if (uid !== myId && users[uid].voice) connectPeer(uid, false); });
+  renderVoice();
+  startSpkSim();
+}
+
+function lv() {
+  inVoice = false;
+  if (db) {
+    db.ref('rooms/' + ROOM + '/users/' + myId + '/voice').set(false);
+    db.ref('rooms/' + ROOM + '/voice/' + myId).remove();
+  }
+  Object.keys(peers).forEach(uid => closePeer(uid));
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  stopShare();
+  document.getElementById('cview').classList.remove('hidden');
+  document.getElementById('cinp').classList.remove('hidden');
+  document.getElementById('vview').style.display = 'none';
+  document.getElementById('vctrl').classList.add('hidden');
+  document.getElementById('vch').classList.remove('active');
+  document.getElementById('ttitle').textContent = 'geral';
+  document.getElementById('tdesc').textContent = '— Chat geral';
+  renderOnline();
+}
+
+function renderVoice() {
+  const grid = document.getElementById('vgrid');
+  const ids = [myId, ...Object.keys(users).filter(u => u !== myId && users[u].voice)];
+  document.getElementById('vcc').textContent = ids.filter(u => users[u]?.voice || u === myId).length;
+  const vb = document.getElementById('vbadge');
+  const vc = ids.filter(id => id !== myId && users[id]?.voice).length + (inVoice ? 1 : 0);
+  vb.textContent = vc;
+  vb.classList.toggle('hidden', vc === 0);
+
+  grid.innerHTML = '';
+  ids.forEach(id => {
+    const u = id === myId ? { name: myName, color: myColor } : users[id];
+    if (!u) return;
+    const isMe = id === myId;
+    const card = document.createElement('div');
+    card.className = 'vcard';
+    card.id = 'vc-' + id;
+    const av = u.name.charAt(0).toUpperCase();
+    const hasVideo = isMe ? (camOn || sharing) : !!localStreams[id];
+    const vidDisplay = hasVideo ? 'block' : 'none';
+    const avaDisplay = hasVideo ? 'none' : 'flex';
+
+    card.innerHTML = `
+      <div class="va" style="background:${u.color};display:${avaDisplay}">${av}</div>
+      <video id="pv-${id}" autoplay playsinline style="display:${vidDisplay}"></video>
+      <div class="vn"><div class="vi"></div>${esc(u.name)}</div>
+      <div class="vb">
+        ${(isMe && camOn) || (!isMe && localStreams[id]?.getVideoTracks().length) ? '<span class="vbb">📹</span>' : ''}
+        ${(isMe && sharing) ? '<span class="vbb">🖥️</span>' : ''}
+        ${(isMe && !micOn) ? '<span class="vbb">🚫</span>' : ''}
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  if (camStream || screenStream) {
+    const myVid = document.getElementById('pv-' + myId);
+    if (myVid) {
+      myVid.style.display = 'block';
+      myVid.srcObject = screenStream || camStream;
+      const ava = document.querySelector('#vc-' + myId + ' .va');
+      if (ava) ava.style.display = 'none';
+    }
+  }
+}
+
+function startSpkSim() {
+  if (window._spk) clearInterval(window._spk);
+  window._spk = setInterval(() => {
+    if (!inVoice) return;
+    Object.keys(users).concat([myId]).forEach(id => {
+      const spk = Math.random() > 0.7;
+      const card = document.getElementById('vc-' + id);
+      if (card) card.classList.toggle('spk', spk);
+    });
+  }, 300);
+}
+
+function tgmic() {
+  micOn = !micOn;
+  document.getElementById('bmic').classList.toggle('off', !micOn);
+  if (db) db.ref('rooms/' + ROOM + '/voice/' + myId + '/mic').set(micOn);
+  renderVoice();
+}
+function tghead() {
+  headsetOn = !headsetOn;
+  document.getElementById('bhead').classList.toggle('off', !headsetOn);
+}
+async function tgcam() {
+  camOn = !camOn;
+  const btn = document.getElementById('bcam');
+  btn.classList.toggle('on', camOn);
+  if (camOn) {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      Object.values(peers).forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) sender.replaceTrack(camStream.getVideoTracks()[0]);
+        else camStream.getTracks().forEach(t => pc.addTrack(t, camStream));
+      });
+      if (db) db.ref('rooms/' + ROOM + '/voice/' + myId + '/cam').set(true);
+    } catch (e) { camOn = false; btn.classList.remove('on'); }
+  } else {
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    if (db) db.ref('rooms/' + ROOM + '/voice/' + myId + '/cam').set(false);
+  }
+  renderVoice();
+}
+async function startShare() {
+  if (sharing) return;
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    sharing = true;
+    document.getElementById('bscr').classList.add('on');
+    document.getElementById('sbox').style.display = 'block';
+    document.getElementById('svid').srcObject = screenStream;
+    if (db) db.ref('rooms/' + ROOM + '/voice/' + myId + '/screen').set(true);
+    Object.values(peers).forEach(pc => { screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream)); });
+    screenStream.getVideoTracks()[0].onended = () => stopShare();
+    renderVoice();
+  } catch (e) { alert('Permissão negada.'); }
+}
+function stopShare() {
+  if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+  sharing = false;
+  document.getElementById('bscr').classList.remove('on');
+  document.getElementById('sbox').style.display = 'none';
+  if (db) db.ref('rooms/' + ROOM + '/voice/' + myId + '/screen').set(false);
+  renderVoice();
+}
+
+function renderMsg(m) {
+  const box = document.getElementById('cview');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  const av = m.name.charAt(0).toUpperCase();
+  div.innerHTML = `
+    <div class="avatar" style="background:${m.color};width:40px;height:40px;font-size:15px">${av}</div>
+    <div style="min-width:0">
+      <div><span class="n" style="color:${m.color}">${esc(m.name)}</span><span class="t">${m.time}</span></div>
+      <div class="txt">${esc(m.text)}</div>
+    </div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addSysMsg(text) {
+  const box = document.getElementById('cview');
+  const div = document.createElement('div');
+  div.className = 'sysmsg';
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderOnline() {
+  const list = document.getElementById('olist');
+  const count = Object.keys(users).length + (users[myId] ? 0 : 1);
+  document.getElementById('ocount').textContent = count;
+  document.getElementById('hcount').textContent = count;
+  list.innerHTML = '';
+  const all = { ...users, [myId]: { name: myName, color: myColor, voice: inVoice } };
+  Object.entries(all).forEach(([id, u]) => {
+    if (!u) return;
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:8px;padding:4px 4px;border-radius:4px;margin:1px 0';
+    const status = u.voice ? '🟢' : '🟡';
+    div.innerHTML = `<div class="avatar" style="background:${u.color};width:24px;height:24px;font-size:10px">${u.name.charAt(0).toUpperCase()}</div>
+      <span style="font-size:13px;color:#dbdee1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.name)}</span>
+      <span style="font-size:10px">${status}</span>`;
+    list.appendChild(div);
+  });
+}
+
+function sw(view, el) {
+  if (inVoice) return;
+  document.querySelectorAll('.channel').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('ttitle').textContent = el ? el.textContent.replace(/[#🔊]/g, '').trim() : 'geral';
+}
+
+function esc(t) {
+  const d = document.createElement('div');
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+function initDemo() {
+  initLogin();
+  addSysMsg('Modo demo: só funciona nesta aba. Configure o Firebase para multiplayer real.');
+}
+
+initLogin();
+</script>
+</body>
+</html>
